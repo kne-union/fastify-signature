@@ -1,5 +1,6 @@
 const fp = require('fastify-plugin');
 const { str, bool, any, success, empty, pageResult, STATUS, secret } = require('../schema/response');
+const { withMcpDeny } = require('../utils/mcp-deny');
 
 const ADMIN_TAG = '签名管理后台-密钥';
 const TAG = '签名-验签';
@@ -12,7 +13,7 @@ module.exports = fp(async (fastify, options) => {
     `${options.prefix}/list`,
     {
       onRequest: [userAuth, adminAuth],
-      schema: {
+      schema: withMcpDeny({
         tags: [ADMIN_TAG],
         description: '分页查询全部用户的密钥，按创建时间倒序；密钥只返回脱敏值',
         summary: '获取密钥列表',
@@ -42,7 +43,7 @@ module.exports = fp(async (fastify, options) => {
           }
         },
         response: success('密钥分页列表', pageResult('密钥', secret))
-      }
+      })
     },
     async request => {
       return services.list(options.getUserInfo(request), request.query);
@@ -53,7 +54,7 @@ module.exports = fp(async (fastify, options) => {
     `${options.prefix}/create`,
     {
       onRequest: [userAuth, adminAuth],
-      schema: {
+      schema: withMcpDeny({
         tags: [ADMIN_TAG],
         description: '生成一对 AppId / 密钥，密钥明文只在创建时返回一次；scopes 为空或不传表示不限制 Open API',
         summary: '创建密钥',
@@ -88,7 +89,7 @@ module.exports = fp(async (fastify, options) => {
             secretKey: str('密钥明文，只返回这一次')
           }
         })
-      }
+      })
     },
     async request => {
       return services.create(options.getUserInfo(request), request.body);
@@ -99,7 +100,7 @@ module.exports = fp(async (fastify, options) => {
     `${options.prefix}/remove`,
     {
       onRequest: [userAuth, adminAuth],
-      schema: {
+      schema: withMcpDeny({
         tags: [ADMIN_TAG],
         description: '删除密钥，删除后该 AppId 无法再通过验签；AppId 不存在时报错',
         summary: '删除密钥',
@@ -113,7 +114,7 @@ module.exports = fp(async (fastify, options) => {
           }
         },
         response: empty('删除成功')
-      }
+      })
     },
     async request => {
       await services.remove(options.getUserInfo(request), request.body);
@@ -125,7 +126,7 @@ module.exports = fp(async (fastify, options) => {
     `${options.prefix}/update`,
     {
       onRequest: [userAuth, adminAuth],
-      schema: {
+      schema: withMcpDeny({
         tags: [ADMIN_TAG],
         description: '修改密钥状态、描述与作用域，未传的字段保持原值；scopes 传 null/空数组表示不限制；AppId 不存在时报错',
         summary: '更新密钥',
@@ -159,7 +160,7 @@ module.exports = fp(async (fastify, options) => {
           }
         },
         response: empty('更新成功')
-      }
+      })
     },
     async request => {
       await services.update(options.getUserInfo(request), request.body);
@@ -170,7 +171,7 @@ module.exports = fp(async (fastify, options) => {
   fastify.post(
     `${options.prefix}/verify`,
     {
-      schema: {
+      schema: withMcpDeny({
         tags: [TAG],
         description: '免登录。按 HMAC-SHA256(`${appId}|${timestamp}|${expire}`, 密钥) 校验签名，通过后记录最后访问时间；签名错误或过期返回 result=false，AppId 不存在时报错',
         summary: '验证密钥',
@@ -203,7 +204,7 @@ module.exports = fp(async (fastify, options) => {
             userId: any('密钥所属用户 ID，仅通过验签时返回')
           }
         })
-      }
+      })
     },
     async request => {
       return services.verify(request.body);
