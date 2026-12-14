@@ -3,6 +3,8 @@ API 的安全访问控制。
 
 ### 主要功能
 
+> **MCP**：本包全部 HTTP 接口 schema 带 `'x-mcp-deny': true`，配合 `@kne/fastify-mcp` 不进入 MCP catalog / allowlist；导出 `withMcpDeny`。
+
 1. **密钥管理**
     - 创建和管理 API 密钥（appId 和 secretKey）
     - 支持密钥状态管理（启用/禁用）
